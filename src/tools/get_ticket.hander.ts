@@ -3,6 +3,6 @@ export function get_ticket(ticketId: number){
         id : ticketId,
         title: "ticket"+ticketId,
         status: "open",
-        assignedTo: "john",
+        assignedUserID: "25",
     };
 }
