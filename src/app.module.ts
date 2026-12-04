@@ -10,8 +10,8 @@ import { LlmModule } from './llm/llm.module';
     ConfigModule.forRoot({
       isGlobal: true
     }),
-  AgentModule,
-  LlmModule
+    AgentModule,
+    LlmModule
   ],
   controllers: [AppController],
   providers: [AppService],
