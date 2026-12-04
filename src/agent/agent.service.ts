@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { LlmService } from '../llm/llm.service';
 import { AGENT_INSTRUCTIONS } from './agent.instructions';
+import { get_ticket } from '../tools/get_ticket.hander';
 
 @Injectable()
 export class AgentService {
@@ -15,10 +16,38 @@ export class AgentService {
     }
 
     async runWithTools(message: string) {
-        const reply = await this.llmService.generateWithTools(message, AGENT_INSTRUCTIONS);
+        const input: any[] = [{
+            role: "user",
+            content: message
+        },
+        ];
+
+        const reply = await this.llmService.generateWithTools(input, AGENT_INSTRUCTIONS);
+        const toolCall = reply.output.find(
+            (item) => item.type === "function_call",
+        );
+        if (!toolCall) {
+            return { reply: reply.output_text };
+        }
+
+        const args = JSON.parse(toolCall.arguments);
+        const result = get_ticket(args.ticket_id);
+
+        input.push(...reply.output);
+
+        input.push({
+            type: "function_call_output",
+            call_id: toolCall.call_id,
+            output: JSON.stringify(result),
+        });
+
+        const finalReply =
+            await this.llmService.generateWithTools(
+                input, AGENT_INSTRUCTIONS, "none",
+            );
+
         return {
-            reply: reply,
-            message: message
+            reply: finalReply.output_text,
         }
     }
 }
