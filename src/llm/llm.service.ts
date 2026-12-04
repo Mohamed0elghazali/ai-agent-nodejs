@@ -4,13 +4,17 @@ import { getTicketDetails } from '../tools/get_ticket.tool';
 import { getUserTool } from '../tools/get_user.tool';
 import OpenAI from 'openai';
 import type { ResponseInputItem } from 'openai/resources/responses/responses.js'; 
+import { ToolRegistryService } from '../tools/tools.registry.service';
 
 @Injectable()
 export class LlmService {
     private client: OpenAI;
     private model: string;
 
-    constructor(private readonly config: ConfigService) {
+    constructor(
+        private readonly config: ConfigService,
+        private readonly toolRegistry: ToolRegistryService,
+    ) {
         this.client = new OpenAI({
             apiKey: this.config.getOrThrow<string>("API_KEY"),
             baseURL: this.config.get<string>("API_URL")
@@ -44,7 +48,7 @@ export class LlmService {
             model: this.model,
             instructions,
             input,
-            tools: [getTicketDetails, getUserTool],
+            tools: this.toolRegistry.getDefinitions(),
             tool_choice: toolChoice,
             parallel_tool_calls: false,
             store: false

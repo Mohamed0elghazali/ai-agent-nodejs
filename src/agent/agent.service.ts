@@ -3,10 +3,14 @@ import { LlmService } from '../llm/llm.service';
 import { AGENT_INSTRUCTIONS } from './agent.instructions';
 import { get_ticket } from '../tools/get_ticket.hander';
 import { get_user } from '../tools/get_user.hander';
+import { ToolRegistryService } from '../tools/tools.registry.service';
 
 @Injectable()
 export class AgentService {
-    constructor(private readonly llmService: LlmService) { }
+    constructor(
+        private readonly llmService: LlmService,
+        private readonly toolRegistry: ToolRegistryService,
+    ) { }
 
     async run(message: string) {
         const reply = await this.llmService.generate(message, AGENT_INSTRUCTIONS);
@@ -75,13 +79,10 @@ export class AgentService {
             }
 
             const args = JSON.parse(toolCall.arguments);
-
-            let result;
-            if (toolCall.name === "get_ticket") {
-                result = get_ticket(args.ticket_id);
-            } else if (toolCall.name === "get_user") {
-                result = get_user(args.user_id);
-            }
+            const result = this.toolRegistry.execute(
+                toolCall.name,
+                args
+            );
 
             input.push(...reply.output);
 
