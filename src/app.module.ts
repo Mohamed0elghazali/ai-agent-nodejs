@@ -5,6 +5,7 @@ import { AgentModule } from './agent/agent.module';
 import { ConfigModule } from '@nestjs/config';
 import { LlmModule } from './llm/llm.module';
 import { MemoryModule } from './memory/memory.module';
+import { DatabaseModule } from './database/database.module';
 
 @Module({
   imports: [
@@ -13,7 +14,8 @@ import { MemoryModule } from './memory/memory.module';
     }),
     AgentModule,
     LlmModule,
-    MemoryModule
+    MemoryModule,
+    DatabaseModule
   ],
   controllers: [AppController],
   providers: [AppService],

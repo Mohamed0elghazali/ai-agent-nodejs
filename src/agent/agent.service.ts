@@ -101,11 +101,13 @@ export class AgentService {
     }
 
     async runAgentLoopWithSkill(message: string, session_id: string) {
-        const input: any[] = this.memoryService.getHistory(session_id);
-        input.push({
+        const history = await this.memoryService.getHistory(session_id);
+        const userMessage = {
             role: "user",
             content: message
-        });
+        };
+        const input: any[] = [...history, userMessage];
+        const newMessages: any[] = [userMessage];
 
         const maxIterations = 5;
         let iteration = 0;
@@ -125,12 +127,14 @@ export class AgentService {
 
             const reply = await this.llmService.generateWithTools(input, instructions);
             input.push(...reply.output);
+            newMessages.push(...reply.output);
+
             const toolCall = reply.output.find(
                 (item) => item.type === "function_call",
             );
 
             if (!toolCall) {
-                this.memoryService.saveHistory(session_id, input);
+                await this.memoryService.saveMessages(session_id, newMessages);
                 return {
                     reply: reply.output_text,
                     skill: skill?.name ?? "none",
@@ -145,13 +149,14 @@ export class AgentService {
                 args
             );
 
-            input.push(...reply.output);
-
-            input.push({
+            const toolResult = {
                 type: "function_call_output",
                 call_id: toolCall.call_id,
                 output: JSON.stringify(result),
-            });
+            }
+
+            input.push(toolResult);
+            newMessages.push(toolResult);
         }
         return {
             reply: "Max Iterations Reached",
