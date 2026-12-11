@@ -4,6 +4,7 @@ import { AGENT_INSTRUCTIONS } from './agent.instructions';
 import { get_ticket } from '../tools/get_ticket.hander';
 import { ToolRegistryService } from '../tools/tools.registry.service';
 import { SkillRegistryService } from '../skills/skill_registry.service';
+import { MemoryService } from '../memory/memory.service';
 
 @Injectable()
 export class AgentService {
@@ -11,6 +12,7 @@ export class AgentService {
         private readonly llmService: LlmService,
         private readonly toolRegistry: ToolRegistryService,
         private readonly skillRegistry: SkillRegistryService,
+        private readonly memoryService: MemoryService,
     ) { }
 
     async run(message: string) {
@@ -25,8 +27,7 @@ export class AgentService {
         const input: any[] = [{
             role: "user",
             content: message
-        },
-        ];
+        },];
 
         const reply = await this.llmService.generateWithTools(input, AGENT_INSTRUCTIONS);
         const toolCall = reply.output.find(
@@ -100,10 +101,11 @@ export class AgentService {
     }
 
     async runAgentLoopWithSkill(message: string) {
-        const input: any[] = [{
+        const input: any[] = this.memoryService.getHistory();
+        input.push({
             role: "user",
             content: message
-        },];
+        });
 
         const maxIterations = 5;
         let iteration = 0;
@@ -122,12 +124,13 @@ export class AgentService {
             `
 
             const reply = await this.llmService.generateWithTools(input, instructions);
-
+            input.push(...reply.output);
             const toolCall = reply.output.find(
                 (item) => item.type === "function_call",
             );
 
             if (!toolCall) {
+                this.memoryService.saveHistory(input);
                 return {
                     reply: reply.output_text,
                     skill: skill?.name ?? "none",
