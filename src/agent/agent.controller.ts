@@ -30,10 +30,10 @@ export class AgentController {
     }
 
     @Post("ChatAgentSkills")
-    async chat_agent_skills(@Body() body: {message: string}){
+    async chat_agent_skills(@Body() body: {message: string, session_id: string}){
         if (typeof body.message != "string" || !body.message.trim()) {
             throw new BadRequestException("Message must be a non-empty string")
         }
-        return this.agentService.runAgentLoopWithSkill(body.message);
+        return this.agentService.runAgentLoopWithSkill(body.message, body.session_id);
     }
 }

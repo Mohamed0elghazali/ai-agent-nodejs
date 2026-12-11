@@ -2,13 +2,15 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class MemoryService {
-    protected history: any[] = [];
+    private conversations = new Map<string, any[]>();
 
-    getHistory() {
-        return [...this.history];
+    getHistory(session_id: string) {
+        return [
+            ...this.conversations.get(session_id) ?? []
+        ];
     }
 
-    saveHistory(messages: any[]) {
-        this.history = messages;
+    saveHistory(session_id: string, messages: any[]) {
+        this.conversations.set(session_id, messages);
     }
 }

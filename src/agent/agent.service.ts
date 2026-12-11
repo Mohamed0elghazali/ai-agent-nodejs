@@ -100,8 +100,8 @@ export class AgentService {
         }
     }
 
-    async runAgentLoopWithSkill(message: string) {
-        const input: any[] = this.memoryService.getHistory();
+    async runAgentLoopWithSkill(message: string, session_id: string) {
+        const input: any[] = this.memoryService.getHistory(session_id);
         input.push({
             role: "user",
             content: message
@@ -130,11 +130,12 @@ export class AgentService {
             );
 
             if (!toolCall) {
-                this.memoryService.saveHistory(input);
+                this.memoryService.saveHistory(session_id, input);
                 return {
                     reply: reply.output_text,
                     skill: skill?.name ?? "none",
                     iterations: iteration,
+                    session_id: session_id,
                 };
             }
 
