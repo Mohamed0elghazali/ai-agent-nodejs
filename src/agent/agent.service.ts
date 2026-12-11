@@ -115,11 +115,11 @@ export class AgentService {
             );
 
             const skill = this.skillRegistry.getSkill(skillName);
-
+            const skillInstructions = this.skillRegistry.getInstructions(skillName);
             const instructions = `
-        ${AGENT_INSTRUCTIONS}
-        ${skill?.instructions ?? ""}
-        `
+                ${AGENT_INSTRUCTIONS}
+                ${skillInstructions}
+            `
 
             const reply = await this.llmService.generateWithTools(input, instructions);
 
