@@ -13,7 +13,7 @@ export class AgentController {
         return this.agentService.run(body.message);
     }
 
-    @Post("chat-tools")
+    @Post("ChatTools")
     async chat_tools(@Body() body: {message: string}){
         if (typeof body.message != "string" || !body.message.trim()) {
             throw new BadRequestException("Message must be a non-empty string")
@@ -21,11 +21,19 @@ export class AgentController {
         return this.agentService.runWithTools(body.message);
     }
 
-    @Post("chat-agent")
+    @Post("ChatAgent")
     async chat_agent(@Body() body: {message: string}){
         if (typeof body.message != "string" || !body.message.trim()) {
             throw new BadRequestException("Message must be a non-empty string")
         }
         return this.agentService.runAgentLoop(body.message);
+    }
+
+    @Post("ChatAgentSkills")
+    async chat_agent_skills(@Body() body: {message: string}){
+        if (typeof body.message != "string" || !body.message.trim()) {
+            throw new BadRequestException("Message must be a non-empty string")
+        }
+        return this.agentService.runAgentLoopWithSkill(body.message);
     }
 }

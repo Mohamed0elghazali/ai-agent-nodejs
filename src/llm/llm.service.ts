@@ -1,10 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { getTicketDetails } from '../tools/get_ticket.tool';
-import { getUserTool } from '../tools/get_user.tool';
-import OpenAI from 'openai';
 import type { ResponseInputItem } from 'openai/resources/responses/responses.js'; 
 import { ToolRegistryService } from '../tools/tools.registry.service';
+import OpenAI from 'openai';
 
 @Injectable()
 export class LlmService {
