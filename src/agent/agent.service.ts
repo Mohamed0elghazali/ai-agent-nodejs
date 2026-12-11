@@ -3,13 +3,14 @@ import { LlmService } from '../llm/llm.service';
 import { AGENT_INSTRUCTIONS } from './agent.instructions';
 import { get_ticket } from '../tools/get_ticket.hander';
 import { ToolRegistryService } from '../tools/tools.registry.service';
-import { ticket_overview_skill } from '../skills/ticket_overview.skill';
+import { SkillRegistryService } from '../skills/skill_registry.service';
 
 @Injectable()
 export class AgentService {
     constructor(
         private readonly llmService: LlmService,
         private readonly toolRegistry: ToolRegistryService,
+        private readonly skillRegistry: SkillRegistryService,
     ) { }
 
     async run(message: string) {
@@ -99,53 +100,58 @@ export class AgentService {
     }
 
     async runAgentLoopWithSkill(message: string) {
-    const input: any[] = [{
-        role: "user",
-        content: message
-    },];
+        const input: any[] = [{
+            role: "user",
+            content: message
+        },];
 
-    const maxIterations = 5;
-    let iteration = 0;
+        const maxIterations = 5;
+        let iteration = 0;
 
-    while (iteration < maxIterations) {
-        iteration++;
+        while (iteration < maxIterations) {
+            iteration++;
+            const skillName = await this.llmService.selectSkill(
+                message, this.skillRegistry.getDefinitions()
+            );
 
-        const instructions = `
+            const skill = this.skillRegistry.getSkill(skillName);
+
+            const instructions = `
         ${AGENT_INSTRUCTIONS}
-
-        Skill: ${ticket_overview_skill.name}
-        When to use: ${ticket_overview_skill.description}
-
-        ${ticket_overview_skill.instructions}
+        ${skill?.instructions ?? ""}
         `
 
-        const reply = await this.llmService.generateWithTools(input, instructions);
+            const reply = await this.llmService.generateWithTools(input, instructions);
 
-        const toolCall = reply.output.find(
-            (item) => item.type === "function_call",
-        );
+            const toolCall = reply.output.find(
+                (item) => item.type === "function_call",
+            );
 
-        if (!toolCall) {
-            return { reply: reply.output_text, iterations: iteration };
+            if (!toolCall) {
+                return {
+                    reply: reply.output_text,
+                    skill: skill?.name ?? "none",
+                    iterations: iteration,
+                };
+            }
+
+            const args = JSON.parse(toolCall.arguments);
+            const result = this.toolRegistry.execute(
+                toolCall.name,
+                args
+            );
+
+            input.push(...reply.output);
+
+            input.push({
+                type: "function_call_output",
+                call_id: toolCall.call_id,
+                output: JSON.stringify(result),
+            });
         }
-
-        const args = JSON.parse(toolCall.arguments);
-        const result = this.toolRegistry.execute(
-            toolCall.name,
-            args
-        );
-
-        input.push(...reply.output);
-
-        input.push({
-            type: "function_call_output",
-            call_id: toolCall.call_id,
-            output: JSON.stringify(result),
-        });
+        return {
+            reply: "Max Iterations Reached",
+            iterations: iteration,
+        }
     }
-    return {
-        reply: "Max Iterations Reached",
-        iterations: iteration,
-    }
-}
 }

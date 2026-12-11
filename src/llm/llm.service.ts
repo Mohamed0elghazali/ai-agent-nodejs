@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { ResponseInputItem } from 'openai/resources/responses/responses.js'; 
+import type { ResponseInputItem } from 'openai/resources/responses/responses.js';
 import { ToolRegistryService } from '../tools/tools.registry.service';
 import OpenAI from 'openai';
 
@@ -51,5 +51,26 @@ export class LlmService {
             parallel_tool_calls: false,
             store: false
         });
+    }
+
+    async selectSkill(
+        message: string,
+        skills: { name: string, description: string }[],
+    ) {
+        const response = await this.client.responses.create({
+            model: this.model,
+            instructions: `
+            Choose the best skill for the user request.
+            Reply with only the skill name, or "none".
+            `,
+            input: `
+            Available skills:
+            ${JSON.stringify(skills)}
+            
+            User request: ${message}
+            `,
+            store: false,
+        });
+        return response.output_text.trim();
     }
 }
